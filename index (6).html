@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Rolê SP</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+:root{
+  --bg:#0c0a0d;--card:#18151a;--card2:#211d24;--tx:#f5f2f7;--mu:#9a91a1;--ln:#2c2630;
+  --ac:#ffd166;--ac-tx:#141016;
+  --centro:#f472b6;--norte:#fbbf24;--sul:#f87171;--leste:#a78bfa;--oeste:#2dd4bf;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:680px;margin:auto;padding:12px 14px 96px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 14px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#f87171,#fbbf24);display:grid;place-items:center;font-size:20px;box-shadow:0 4px 16px rgba(248,113,113,.3)}
+.brand h1{margin:0;font-size:19px;font-weight:800;letter-spacing:-.02em;color:var(--ac);line-height:1.1}
+.brand span{display:block;font-size:11px;color:var(--mu);font-weight:500}
+.btn-cta{background:var(--ac);color:var(--ac-tx);border:0;border-radius:999px;padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
+h2{font-size:18px;margin:0;font-weight:700}
+p{margin:4px 0;color:var(--mu);font-size:13.5px}
+input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:10px 12px}
+input:focus,select:focus{outline:1px solid var(--ac);border-color:var(--ac)}
+button{cursor:pointer}
+input,select{width:100%;min-width:0;margin:4px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+
+/* Filtros estilo Mapa do Samba */
+.days-bar{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
+.days-bar::-webkit-scrollbar{display:none}
+.day-btn{flex:0 0 auto;min-width:52px;text-align:center;padding:8px 10px;border-radius:12px;background:var(--card);border:1px solid var(--ln);color:var(--mu);font-size:13px;font-weight:600;line-height:1.2}
+.day-btn small{display:block;font-size:10px;font-weight:500;opacity:.85}
+.day-btn[aria-pressed=true]{background:var(--oeste);color:#062320;border-color:var(--oeste)}
+.day-btn.all-btn[aria-pressed=true]{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+
+.zones-bar{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}
+.zone-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--ln);font-size:12.5px;font-weight:600;color:var(--tx)}
+.zone-pill .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.zone-pill[aria-pressed=true]{border-color:var(--tx);background:var(--card2)}
+
+.search-row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.search-row input{margin:0;flex:1;background:var(--card);border-radius:14px;padding:11px 14px}
+.btn-near{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,209,102,.55);color:var(--ac);background:transparent;border-radius:14px;padding:10px 12px;font-weight:600;font-size:13px}
+.btn-near[aria-pressed=true]{background:var(--ac);color:var(--ac-tx)}
+
+.quick-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{padding:6px 12px;border-radius:10px;background:var(--card);border:1px solid var(--ln);font-size:12.5px;color:var(--mu);font-weight:600}
+.chip[aria-pressed=true]{background:var(--card2);color:var(--tx);border-color:var(--ac)}
+
+.list-head{display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px}
+.list-head h2{font-size:20px}
+.badge-count{background:var(--card);border:1px solid var(--ln);color:var(--mu);padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
+
+/* Cards de estabelecimento */
+article.place-card{
+  position:relative;background:var(--card);border:1px solid var(--ln);
+  border-radius:16px;padding:14px 14px 12px 17px;margin-top:10px;overflow:hidden;
+  cursor:pointer;transition:transform .12s ease,border-color .15s ease;
+}
+article.place-card:hover{border-color:#443b4a}
+article.place-card:active{transform:scale(.99)}
+article.place-card::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--zc,var(--oeste));
+}
+.card-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:var(--mu);margin-bottom:3px}
+.card-dist{color:var(--ac);font-weight:600;font-size:12px}
+.card-meta .card-dist{font-size:15px;font-weight:800;white-space:nowrap}
+.fav-heart{color:#f43f5e;margin-left:8px}
+article.place-card h2{font-size:18px;font-weight:800;letter-spacing:-.01em;margin:0 0 10px;color:var(--tx)}
+
+.days-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:6px}
+.d-box{
+  text-align:center;font-size:12px;font-weight:800;padding:5px 0;border-radius:7px;
+  background:#262129;color:#5a5261;border:1.5px solid transparent;
+}
+.d-box.on{background:var(--zc,var(--oeste));color:#0d0b0e}
+.d-box.today{border-color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+
+.card-hours{font-size:12.5px;color:var(--tx);font-weight:600;margin:4px 0 8px}
+.card-obs{font-size:13px;color:#c9c1cf;margin:4px 0 6px}
+
+.special-list{display:flex;flex-direction:column;gap:5px;margin:8px 0 10px;padding:8px 10px;background:#211d24;border:1px solid var(--ln);border-radius:10px}
+.special-item{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:#e4dce9}
+.special-item b{color:var(--ac);font-weight:700}
+
+.card-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tag{font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:8px;background:#262129;color:#c9c1cf;border:1px solid var(--ln)}
+.tag.warn{color:var(--ac);border-color:rgba(255,209,102,.3);background:rgba(255,209,102,.08)}
+.card-actions{display:flex;align-items:center;gap:6px}
+.icon-btn{padding:6px 9px;border-radius:10px;background:transparent;border:1px solid var(--ln);font-size:13px;color:var(--mu)}
+.icon-btn.fav-on{color:#f43f5e;border-color:rgba(244,63,94,.45);background:rgba(244,63,94,.1)}
+.link-maps{color:var(--ac);font-weight:700;font-size:12.5px;text-decoration:none;padding:6px 8px}
+
+/* Modal de detalhes do estabelecimento */
+.modal-backdrop{
+  position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.72);
+  backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;
+  padding:0;
+}
+.modal-sheet{
+  position:relative;width:100%;max-width:680px;max-height:90vh;overflow-y:auto;
+  background:#151217;border:1px solid var(--ln);border-bottom:0;
+  border-radius:22px 22px 0 0;padding:18px 18px 28px;
+  box-shadow:0 -12px 40px rgba(0,0,0,.6);
+  animation:slideUp .18s ease-out;
+}
+@media(min-width:640px){
+  .modal-backdrop{align-items:center;padding:16px}
+  .modal-sheet{border-radius:22px;border-bottom:1px solid var(--ln);max-height:85vh}
+}
+@keyframes slideUp{from{transform:translateY(28px);opacity:.6}to{transform:translateY(0);opacity:1}}
+.modal-bar{width:40px;height:4px;border-radius:99px;background:#3a3240;margin:0 auto 14px}
+.modal-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.modal-close{background:var(--card2);border:1px solid var(--ln);color:var(--tx);width:34px;height:34px;border-radius:50%;padding:0;font-size:16px;display:grid;place-items:center;flex:0 0 auto}
+.modal-zone{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--zc,var(--oeste));margin-bottom:4px}
+.modal-zone i{width:8px;height:8px;border-radius:50%;background:var(--zc,var(--oeste));display:inline-block}
+.modal-title{font-size:24px;font-weight:800;margin:0;line-height:1.15;color:var(--tx)}
+.modal-sec{margin-top:16px;padding-top:14px;border-top:1px solid var(--ln)}
+.modal-sec h3{margin:0 0 8px;font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);font-weight:700}
+.modal-addr{font-size:14.5px;color:var(--tx);margin:0 0 6px}
+.modal-obs{font-size:14px;color:#d6cedc;margin:0;line-height:1.5}
+
+.ride-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.ride-btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:12px 10px;border-radius:12px;text-decoration:none;
+  font-size:13.5px;font-weight:700;border:1px solid var(--ln);
+  background:var(--card2);color:var(--tx);transition:transform .1s ease,border-color .15s ease;
+}
+.ride-btn:active{transform:scale(.97)}
+.ride-btn.gmaps{border-color:rgba(66,133,244,.5);background:rgba(66,133,244,.12);color:#93c5fd}
+.ride-btn.waze{border-color:rgba(51,204,255,.5);background:rgba(51,204,255,.12);color:#7dd3fc}
+.ride-btn.uber{border-color:rgba(255,255,255,.35);background:#09090b;color:#fff}
+.ride-btn.n99{border-color:rgba(255,209,102,.6);background:rgba(255,209,102,.14);color:#ffd166}
+
+.modal-actions{display:flex;gap:8px;margin-top:16px}
+.modal-actions button{flex:1;font-weight:600;font-size:13.5px}
+
+/* Mapa escuro */
+.map-wrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--ln)}
+#map{height:64vh;background:#0c0a0d;z-index:0}
+.map-controls{position:absolute;top:10px;right:10px;z-index:500;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.map-pill{background:rgba(24,21,26,.92);backdrop-filter:blur(6px);border:1px solid var(--ln);color:var(--tx);padding:7px 12px;border-radius:999px;font-size:12px;font-weight:600}
+.map-pill[aria-pressed=true]{border-color:var(--ac);color:var(--ac)}
+.leaflet-container{background:#0c0a0d;font-family:inherit}
+.leaflet-popup-content-wrapper{background:#18151a;color:#f5f2f7;border:1px solid #2c2630;border-radius:14px}
+.leaflet-popup-tip{background:#18151a}
+.leaflet-popup-content{margin:12px 14px;font-size:13px}
+.leaflet-popup-content a{color:var(--ac)}
+.pin-dot{width:16px;height:16px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 12px var(--c)}
+.pin-dot.pulse{animation:pulse 1.8s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 var(--c)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.transit-pin{width:10px;height:10px;border-radius:3px;border:1.5px solid #fff;background:#38bdf8;box-shadow:0 0 6px rgba(56,189,248,.8)}
+.transit-pin.metro{background:#ef4444;border-radius:50%;width:12px;height:12px}
+.transit-pin.train{background:#eab308;border-radius:50%;width:12px;height:12px}
+
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--mu);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+
+/* Formulário: múltiplas categorias e horários específicos */
+.form-label{display:block;margin:10px 0 4px;font-size:12.5px;font-weight:700;color:#d6cedc}
+.multi-check{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.multi-check label{
+  padding:7px 12px;border-radius:999px;background:var(--card);border:1px solid var(--ln);
+  font-size:12.5px;font-weight:600;color:var(--mu);cursor:pointer;
+}
+.multi-check input{display:none}
+.multi-check label:has(input:checked){background:var(--oeste);color:#062320;border-color:var(--oeste)}
+
+.days-check{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:4px 0 8px}
+.days-check label{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:8px 2px;border-radius:10px;background:var(--card);border:1px solid var(--ln);
+  font-size:12px;font-weight:700;color:var(--mu);cursor:pointer;
+}
+.days-check input{display:none}
+.days-check label:has(input:checked){background:var(--ac);color:var(--ac-tx);border-color:var(--ac)}
+
+.spec-row{background:var(--card2);border:1px solid var(--ln);border-radius:12px;padding:10px;margin-top:8px}
+.spec-head{display:flex;gap:8px;align-items:center}
+.spec-head select,.spec-head input{margin:0}
+.spec-del{background:transparent;border:1px solid var(--ln);color:#f87171;padding:9px 11px;border-radius:10px;flex:0 0 auto}
+.spec-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
+.spec-days label{
+  text-align:center;padding:5px 0;border-radius:7px;background:var(--card);border:1px solid var(--ln);
+  font-size:11px;font-weight:700;color:var(--mu);cursor:pointer;
+}
+.spec-days input{display:none}
+.spec-days label:has(input:checked){background:var(--centro);color:#14080e;border-color:var(--centro)}
+
+.btn-ghost{background:transparent;border:1px dashed var(--ln);color:var(--ac);width:100%;margin-top:6px;font-size:13px;font-weight:600}
+
+nav{position:fixed;left:0;right:0;bottom:0;z-index:1000;display:flex;gap:6px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(12,10,13,.94);backdrop-filter:blur(10px);border-top:1px solid var(--ln)}
+nav button{flex:1;padding:9px 4px;border-radius:12px;background:transparent;border:1px solid transparent;color:var(--mu);font-size:12.5px;font-weight:600}
+nav button[aria-pressed=true]{background:var(--card2);color:var(--ac);border-color:var(--ln)}
+.stars{display:flex;align-items:center;gap:4px;margin-bottom:8px}
+.star-btn{background:transparent;border:0;padding:2px 4px;font-size:30px;line-height:1;color:#4a4252}
+.star-btn.on{color:var(--ac)}
+.stars span{margin-left:8px;font-size:12.5px;color:var(--mu)}
+.modal-sec textarea{width:100%;min-height:80px;resize:vertical;font:inherit;color:inherit;background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:10px 12px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="brand">
+      <div class="logo">📍</div>
+      <div>
+        <h1>ROLÊ SP</h1>
+        <span>Mapa cultural de São Paulo</span>
+      </div>
+    </div>
+    <button class="btn-cta" id="btnTopAdd">Cadastrar rolê</button>
+  </header>
+
+  <div id="filters">
+    <div class="days-bar" id="daysBar"></div>
+    <div class="zones-bar" id="zonesBar"></div>
+    <div class="search-row">
+      <input id="q" type="search" placeholder="Nome, bairro ou endereço...">
+      <button class="btn-near" id="btnNear">📍 Perto de mim</button>
+    </div>
+    <div class="quick-chips" id="quickChips">
+      <button class="chip" id="chipGratis">Grátis</button>
+      <button class="chip" id="chipFav">♥ Meus salvos</button>
+    </div>
+    <div class="grid">
+      <select id="fcat"></select>
+      <select id="fest"></select>
+      <input id="fmin" type="number" min="0" step="1" inputmode="numeric" placeholder="Preço mín. R$" aria-label="Preço mínimo">
+      <input id="fmax" type="number" min="0" step="1" inputmode="numeric" placeholder="Preço máx. R$" aria-label="Preço máximo">
+    </div>
+  </div>
+
+  <section id="buscar">
+    <div class="list-head">
+      <h2 id="listTitle">Todos os rolês</h2>
+      <span class="badge-count" id="count">0</span>
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <section id="mapa" hidden>
+    <div class="map-wrap">
+      <div id="map"></div>
+      <div class="map-controls">
+        <button class="map-pill" id="me">📍 Minha posição</button>
+        <button class="map-pill" id="toggleTransit" aria-pressed="true">🚇 Metrô / Trem / Ônibus</button>
+      </div>
+    </div>
+    <p id="mapmsg" aria-live="polite" style="margin-top:8px"></p>
+    <div class="legend">
+      <span><i class="transit-pin metro"></i> Metrô</span>
+      <span><i class="transit-pin train"></i> Trem</span>
+      <span><i class="transit-pin"></i> Ponto de ônibus</span>
+    </div>
+  </section>
+
+  <section id="add" hidden>
+    <h2 id="ftitle" style="margin-bottom:10px">Adicionar lugar</h2>
+    <form id="form">
+      <input id="nome" placeholder="Nome do lugar" required>
+      <input id="end" placeholder="Rua, número" required>
+      <div class="grid">
+        <input id="bairro" placeholder="Bairro (ex: Pinheiros)">
+        <select id="zona"></select>
+      </div>
+
+      <span class="form-label">Categorias (pode escolher mais de uma)</span>
+      <div class="multi-check" id="catsCheck"></div>
+
+      <span class="form-label">Estilos musicais (opcional, pode escolher vários)</span>
+      <div class="multi-check" id="estilosCheck"></div>
+
+      <div class="grid">
+        <input id="precoMin" type="number" min="0" step="1" inputmode="numeric" placeholder="Preço mín. R$">
+        <input id="precoMax" type="number" min="0" step="1" inputmode="numeric" placeholder="Preço máx. R$">
+      </div>
+      <p style="font-size:12px;margin:0 0 4px">Grátis: coloque 0 nos dois.</p>
+      <select id="time"></select>
+
+      <span class="form-label">Dias gerais de funcionamento</span>
+      <div class="days-check" id="daysCheck"></div>
+      <input id="horarioGeral" placeholder="Horário geral (ex: 12h às 23h · dom 12h às 20h)">
+
+      <span class="form-label">Horários específicos por categoria/estilo (opcional)</span>
+      <p style="font-size:12px;margin:0 0 4px">Ex: Samba na Seg e Qua das 18h às 21h</p>
+      <div id="specList"></div>
+      <button type="button" class="btn-ghost" id="btnAddSpec">+ Adicionar horário específico</button>
+
+      <input id="obs" placeholder="Outras observações (couvert, entrada, dicas...)" style="margin-top:10px">
+
+      <div class="row">
+        <button class="btn-cta" type="submit">Salvar lugar</button>
+        <button type="button" id="cancel">Cancelar</button>
+      </div>
+    </form>
+    <p id="msg" aria-live="polite"></p>
+  </section>
+
+  <section id="perfil" hidden>
+    <h2 style="margin-bottom:10px">Perfil e Backup</h2>
+    <input id="apelido" placeholder="Seu nome ou apelido">
+    <select id="meutime"></select>
+    <p style="margin:10px 0">Tudo fica salvo só neste navegador. Faça backup de vez em quando.</p>
+    <div class="row">
+      <button id="exp">Baixar backup (.json)</button>
+      <label style="padding:10px 12px;border:1px solid var(--ln);border-radius:12px;background:var(--card);cursor:pointer;font-size:13.5px">
+        Restaurar backup <input id="imp" type="file" accept=".json" style="display:none">
+      </label>
+    </div>
+  </section>
+</main>
+
+<!-- Modal de detalhes do estabelecimento -->
+<div class="modal-backdrop" id="detailModal" hidden>
+  <div class="modal-sheet" id="detailSheet" role="dialog" aria-modal="true" aria-labelledby="modalTitle"></div>
+</div>
+
+<nav>
+  <button data-t="buscar">🔎 Explorar</button>
+  <button data-t="mapa">🗺️ Mapa</button>
+  <button data-t="add">➕ Novo</button>
+  <button data-t="perfil">👤 Perfil</button>
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert("Não consegui salvar neste navegador.")}};
+
+const DAYS=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
+const DAY_SHORT=["S","T","Q","Q","S","S","D"];
+const TODAY_IDX=(new Date().getDay()+6)%7;
+
+const ZONES=["Centro","Zona Norte","Zona Sul","Zona Leste","Zona Oeste"];
+const ZONE_COLORS={"Centro":"#f472b6","Zona Norte":"#fbbf24","Zona Sul":"#f87171","Zona Leste":"#a78bfa","Zona Oeste":"#2dd4bf"};
+
+const teams=["Corinthians","Palmeiras","São Paulo","Santos"];
+const cats=["Música","Jogo","Comida","Chopp","Cervejaria","Bar","Restaurante","Parque","Cinema","Museu","Passeio"];
+const estilos=["Samba","Pagode","Jazz","Forró","Rock","MPB","Sertanejo","Eletrônica"];
+const ALL_TAGS=[...cats,...estilos];
+const rotulo=t=>t==="Jogo"?"Bar de jogo":t;
+
+const seed=[
+  {"id":"s0","nome":"Samba do Maria Zélia","cats":["Música","Passeio"],"estilos":["Samba"],"bairro":"Belenzinho","zona":"Zona Leste","end":"Rua José Pinheiro Bezerra, 100","dias":[6],"horarioGeral":"12h às 20h","horariosEsp":[{"tipo":"Samba","dias":[6],"hora":"13h às 18h"}],"obs":"Gratuito · 2º domingo do mês","time":"","pos":[-23.5419,-46.5973],"precoMin":0,"precoMax":0},
+  {"id":"s1","nome":"JazzB","cats":["Música","Comida"],"estilos":["Jazz"],"bairro":"Vila Buarque","zona":"Centro","end":"Rua General Jardim, 43","dias":[2,3,4,5,6],"horarioGeral":"18h às 00h","horariosEsp":[{"tipo":"Jazz","dias":[2,3,4,5,6],"hora":"20h às 23h"}],"obs":"Couvert R$ 35 a 95","time":"","pos":[-23.5458,-46.6476],"precoMin":35,"precoMax":null},
+  {"id":"s2","nome":"Madeleine","cats":["Música","Comida"],"estilos":["Jazz"],"bairro":"Vila Madalena","zona":"Zona Oeste","end":"Rua Aspicuelta, 201","dias":[1,2,3,4,5],"horarioGeral":"19h às 01h","horariosEsp":[{"tipo":"Jazz","dias":[1,2,3,4,5],"hora":"21h às 00h"}],"obs":"Couvert R$ 33 a 75","time":"","pos":[-23.5567,-46.6901],"precoMin":33,"precoMax":null},
+  {"id":"s3","nome":"Miles Wine & Jazz","cats":["Música","Comida"],"estilos":["Jazz"],"bairro":"Campo Belo","zona":"Zona Sul","end":"Rua Antonio de Macedo Soares, 1373","dias":[1,2,3,4,5,6],"horarioGeral":"18h às 23h30","horariosEsp":[{"tipo":"Jazz","dias":[1,2,3,4,5,6],"hora":"20h às 22h30"}],"obs":"Couvert R$ 15 a 35","time":"","pos":[-23.6213,-46.6744],"precoMin":15,"precoMax":null},
+  {"id":"s4","nome":"Whiplash","cats":["Música"],"estilos":["Jazz"],"bairro":"Jardins","zona":"Zona Oeste","end":"Rua Doutor Melo Alves, 74","dias":[3,4,5],"horarioGeral":"19h às 01h","horariosEsp":[],"obs":"R$ 35 a 60 · qui a sáb","time":"","pos":[-23.5621,-46.6665],"precoMin":35,"precoMax":null},
+  {"id":"s5","nome":"Bourbon Street","cats":["Música","Comida"],"estilos":["Jazz","Rock","MPB"],"bairro":"Moema","zona":"Zona Sul","end":"Rua dos Chanés, 127","dias":[1,2,3,4,5,6],"horarioGeral":"20h às 02h","horariosEsp":[],"obs":"Casa de shows · ter a dom","time":"","pos":[-23.6066,-46.6645],"precoMin":null,"precoMax":null},
+  {"id":"s6","nome":"Blue Note","cats":["Música"],"estilos":["Jazz","MPB"],"bairro":"Bela Vista","zona":"Centro","end":"Avenida Paulista, 2073","dias":[1,2,3,4,5,6],"horarioGeral":"19h às 23h30","horariosEsp":[],"obs":"Clube de jazz · ter a dom","time":"","pos":[-23.5587,-46.6601],"precoMin":null,"precoMax":null},
+  {"id":"s7","nome":"All of Jazz","cats":["Música"],"estilos":["Jazz"],"bairro":"Itaim Bibi","zona":"Zona Sul","end":"Rua João Cachoeira, 1366","dias":[0,1,2,3,4,5,6],"horarioGeral":"18h às 00h","horariosEsp":[],"obs":"Shows diários","time":"","pos":[-23.5884,-46.6762],"precoMin":null,"precoMax":null},
+  {"id":"s8","nome":"Bar da Dona Onça","cats":["Comida","Jogo"],"estilos":[],"bairro":"República","zona":"Centro","end":"Avenida Ipiranga, 200","dias":[0,1,2,3,4,5,6],"horarioGeral":"12h às 23h","horariosEsp":[{"tipo":"Jogo","dias":[2,5,6],"hora":"horário das partidas"}],"obs":"Passou jogos da Copa","time":"","pos":[-23.5469,-46.6438],"precoMin":null,"precoMax":null},
+  {"id":"s9","nome":"Pocket Bar","cats":["Jogo","Comida"],"estilos":["Samba"],"bairro":"Perdizes","zona":"Zona Oeste","end":"Rua Itapicuru, 415","dias":[1,2,3,4,5,6],"horarioGeral":"17h às 00h","horariosEsp":[{"tipo":"Samba","dias":[0,2],"hora":"18h às 21h"}],"obs":"Bar temático","time":"Corinthians","pos":[-23.5356,-46.6713],"precoMin":null,"precoMax":null},
+  {"id":"s10","nome":"Bánh Mì","cats":["Comida"],"estilos":[],"bairro":"Bela Vista","zona":"Centro","end":"Rua Doutor Seng, 44","dias":[1,2,3,4,5,6],"horarioGeral":"11h30 às 21h","horariosEsp":[],"obs":"Comida vietnamita","time":"","pos":[-23.5579,-46.6524],"precoMin":null,"precoMax":null},
+  {"id":"s11","nome":"Parque Ibirapuera","cats":["Parque","Passeio"],"estilos":[],"bairro":"Moema","zona":"Zona Sul","end":"Avenida Pedro Álvares Cabral","dias":[0,1,2,3,4,5,6],"horarioGeral":"05h às 00h","horariosEsp":[],"obs":"Aberto todos os dias","time":"","pos":[-23.5874,-46.6576],"precoMin":0,"precoMax":0},
+  {"id":"s12","nome":"MASP","cats":["Passeio"],"estilos":[],"bairro":"Bela Vista","zona":"Centro","end":"Avenida Paulista, 1578","dias":[1,2,3,4,5,6],"horarioGeral":"10h às 18h (ter até 20h)","horariosEsp":[],"obs":"Grátis às terças","time":"","pos":[-23.5614,-46.6559],"precoMin":null,"precoMax":null},
+  {"id":"u1798576686881","nome":"Ô Quintalzin - Restaurante e Bar","end":"Avenida Presidente Altino, 750","bairro":"Jaguaré","zona":"Zona Oeste","time":"","horarioGeral":"11h às 20h   -   seg, ter: 11h às 15h","obs":"comida, ambiente acolhedor e aconchegante","cats":["Bar","Passeio"],"estilos":["Samba"],"dias":[0,1,2,3,4,5],"horariosEsp":[{"tipo":"Samba","hora":"11h às 22h","dias":[5]}],"pos":[-23.5452382,-46.7510477],"precoMin":20,"precoMax":140},
+  {"id":"u1798675223331","nome":"Esquina do Souza - Vila Leopoldina","end":"Rua Carneiro da Silva, 185","bairro":"Vila Leopoldina","zona":"Zona Oeste","time":"","horarioGeral":"17h às 23h30 - seg: 12h às 15h - dom: 12h às 19h","obs":"Coxinha, Caipirinha, Chopp","cats":["Comida","Chopp","Bar"],"estilos":[],"dias":[0,1,2,3,4,5,6],"horariosEsp":[],"pos":[-23.5237511,-46.7350569],"precoMin":80,"precoMax":160},
+  {"id":"u1798675863260","nome":"Galpãozin Bar","end":"Avenida Corifeu de Azevedo Marques, 1272","bairro":"Butantã","zona":"Zona Oeste","time":"","horarioGeral":"17h00 à 00h15 - sex: 17h00 às 00h30 - sab: 16h30 às 00h30 - dom: 16h30 às 22h30","obs":"pizzas, variedades de bebidas, ambiente descontraído","cats":["Bar"],"estilos":[],"dias":[1,2,3,4,5,6],"horariosEsp":[{"tipo":"Forró","hora":"17h às 00h15","dias":[1]}],"pos":[-23.573764,-46.7264115],"precoMin":60,"precoMax":80},
+  {"id":"u1798691916708","nome":"O Beco da USP","end":"Avenida Valdemar Ferreira, 55","bairro":"Butantã","zona":"Zona Oeste","time":"","horarioGeral":"16h às 01h","obs":"samba: consultar antes","cats":["Bar"],"estilos":["Samba"],"dias":[0,1,2,3,4,5,6],"horariosEsp":[],"pos":[-23.5718747,-46.7051049],"precoMin":20,"precoMax":100},
+  {"id":"u1798692122995","nome":"Blend Bar","end":"Avenida Padre Antônio José dos Santos, 1207","bairro":"Itaim Bibi","zona":"Zona Oeste","time":"","horarioGeral":"11h30 às 00h","obs":"chopp","cats":["Chopp","Bar"],"estilos":[],"dias":[0,1,2,3,4,5],"horariosEsp":[],"pos":[-23.6085201,-46.6888321],"precoMin":60,"precoMax":120},
+  {"id":"u1798692406783","nome":"Seu Clemente","end":"Alameda Vicente Pinzon, 203","bairro":"Vila Olímpia","zona":"Zona Oeste","time":"","horarioGeral":"11h às 00h - seg: 11h às 22h - sab: 12h às 02h","obs":"comida, ambiente agradável, boa musica","cats":["Bar"],"estilos":[],"dias":[0,1,2,3,4,5],"horariosEsp":[{"tipo":"Samba","hora":"18h às 00h","dias":[2]}],"pos":[-23.5967323,-46.6865551],"precoMin":40,"precoMax":140},
+  {"id":"u1798731717587","nome":"Pirajá Pinheiros","end":"Rua dos Pinheiros, 209","bairro":"Pinheiros","zona":"Zona Oeste","time":"","horarioGeral":"17 às 00h - sex, sab: 12h às 02h - dom: 12h às 20h","obs":"samba: consultar antes - petiscos, caipirinhas, chopp","precoMin":60,"precoMax":140,"cats":["Comida","Chopp","Bar","Passeio"],"estilos":["Samba"],"dias":[0,1,2,3,4,5,6],"horariosEsp":[],"pos":[-23.5646567,-46.6802655]},
+  {"id":"u1798744371074","nome":"3 Brasseurs Itaim","end":"Rua Jesuíno Arruda, 470","bairro":"Itaim Bibi","zona":"Zona Oeste","time":"","horarioGeral":"12h às 15h e 17h às 23h - qui: 12h às 15h e 17h às 00h - sex,sab: 12h às 00h","obs":"Cervejaria","precoMin":80,"precoMax":130,"cats":["Passeio"],"estilos":[],"dias":[0,1,2,3,4,5],"horariosEsp":[],"pos":[-23.5821133,-46.6750272]},
+  {"id":"u1798744856929","nome":"Boteco Paramount","end":"Rua dos Pinheiros, 1179","bairro":"Pinheiros","zona":"Zona Oeste","time":"","horarioGeral":"16h às 00h - sab, dom: 14h às 00h","obs":"variedade de bebidas, comida saborosa, chope gelado","precoMin":60,"precoMax":120,"cats":["Chopp","Bar"],"estilos":[],"dias":[1,2,3,4,5,6],"horariosEsp":[],"pos":[-23.5677697,-46.6928701],"fav":true},
+  {"id":"u1798745281353","nome":"Bar Sardosa Vila Leopoldina","end":"Rua Carlos Weber, 1750","bairro":"Vila Leopoldina","zona":"Zona Oeste","time":"","horarioGeral":"12h às 15h, 17h às 00h - sex, sab: 12h às 00h, dom: 12h às 18h30","obs":"comida saborosa, caipirinha, chope gelado, ambiente acolhedor","precoMin":60,"precoMax":140,"cats":["Chopp","Bar","Passeio"],"estilos":[],"dias":[1,2,3,4,5,6],"horariosEsp":[],"pos":[-23.534195,-46.7246219]},
+  {"id":"u1798746002852","nome":"Atol Bar","end":"Rua Barão da Passagem, 1460","bairro":"Vila Leopoldina","zona":"Zona Oeste","time":"","horarioGeral":"17h às 01h30 - sex: 17h às 02h30 - sab: 14h às 02h30 - dom: 14h às 00h30","obs":"","precoMin":60,"precoMax":120,"cats":["Bar"],"estilos":[],"dias":[1,2,3,4,5,6],"horariosEsp":[],"pos":[-23.5241842,-46.7318371],"fav":true}
+];
+
+// Converte o preço único antigo em faixa mínimo/máximo
+const normalize=({preco,...p})=>({
+  ...p,
+  precoMin:p.precoMin!==undefined?p.precoMin:(preco??null),
+  precoMax:p.precoMax!==undefined?p.precoMax:(preco===0?0:null),
+  cats:Array.isArray(p.cats)?p.cats:(p.cat?[p.cat]:[]),
+  estilos:Array.isArray(p.estilos)?p.estilos:(p.estilo?[p.estilo]:[]),
+  horarioGeral:p.horarioGeral??"",
+  horariosEsp:Array.isArray(p.horariosEsp)?p.horariosEsp:[]
+});
+
+let places=load("places_v3",seed).map(normalize);
+// Ajuste único nos dados já salvos no navegador
+const ADD_CATS={s12:"Museu",u1798744371074:"Cervejaria"};
+if(!load("mig_cats1",false)){
+  places.forEach(p=>{const c=ADD_CATS[p.id];if(c&&!p.cats.includes(c))p.cats=[...p.cats,c]});
+  try{localStorage.setItem("places_v3",JSON.stringify(places));localStorage.setItem("mig_cats1","true")}catch(e){}
+}
+let tab="buscar",editing=null,map,pinLayer,transitLayer,userPos=null,nearSort=false;
+let selDay="all",selZone="",onlyGratis=false,onlyFav=false,showTransit=true;
+
+const fill=(id,first,a)=>{$(id).replaceChildren(new Option(first,""),...a.map(v=>new Option(v,v)))};
+fill("fcat","Todas categorias",cats);
+[...$("fcat").options].forEach(o=>{if(o.value==="Jogo")o.textContent=rotulo(o.value)});
+fill("fest","Todos estilos",estilos);
+fill("time","Torcida (se tiver)",teams);
+fill("zona","Zona",ZONES);
+fill("meutime","Meu time",teams);
+
+$("catsCheck").innerHTML=cats.map(c=>`<label><input type="checkbox" value="${c}">${rotulo(c)}</label>`).join("");
+$("estilosCheck").innerHTML=estilos.map(e=>`<label><input type="checkbox" value="${e}">${e}</label>`).join("");
+$("daysCheck").innerHTML=DAYS.map((d,i)=>`<label><input type="checkbox" value="${i}">${DAY_SHORT[i]}<small>${d}</small></label>`).join("");
+
+const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
+
+const isGratis=p=>p.precoMax===0||(p.precoMin===0&&p.precoMax==null);
+function precoLabel(p){
+  const a=p.precoMin,b=p.precoMax;
+  if(isGratis(p))return"Grátis";
+  if(a!=null&&b!=null)return a===b?"R$ "+a:"R$ "+a+" a "+b;
+  if(a!=null)return"a partir de R$ "+a;
+  if(b!=null)return"até R$ "+b;
+  return"";
+}
+// Aparece se a faixa do bar cruzar com a faixa buscada
+function matchPreco(p){
+  let min=$("fmin").value===""?null:+$("fmin").value;
+  let max=$("fmax").value===""?null:+$("fmax").value;
+  if(min==null&&max==null)return true;
+  if(min!=null&&max!=null&&min>max)[min,max]=[max,min];
+  if(p.precoMin==null&&p.precoMax==null)return false;
+  const lo=p.precoMin??0,hi=p.precoMax??Infinity;
+  return(max==null||lo<=max)&&(min==null||hi>=min);
+}
+// Estilo/categoria: vale o cadastro geral ou o horário específico por dia
+function matchTag(p,tag,geral){
+  const specs=(p.horariosEsp||[]).filter(h=>h.tipo===tag);
+  if(!specs.length)return geral.includes(tag);
+  return selDay==="all"||specs.some(h=>!(h.dias||[]).length||h.dias.includes(selDay));
+}
+
+// Deep links de navegação e transporte
+function fullAddress(p){
+  return [p.end,p.bairro,"São Paulo - SP"].filter(Boolean).join(", ");
+}
+
+function rideLinks(p){
+  const addr=fullAddress(p);
+  const query=encodeURIComponent(p.nome+", "+addr);
+  const addrEnc=encodeURIComponent(addr);
+  const hasPos=Array.isArray(p.pos)&&p.pos.length===2;
+  const lat=hasPos?p.pos[0]:null;
+  const lng=hasPos?p.pos[1]:null;
+
+  return {
+    gmaps: `https://www.google.com/maps/dir/?api=1&destination=${query}`,
+    waze: `https://waze.com/ul?q=${query}&navigate=yes`,
+    uber: hasPos
+      ? `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=${lat}&dropoff[longitude]=${lng}&dropoff[nickname]=${encodeURIComponent(p.nome)}&dropoff[formatted_address]=${addrEnc}`
+      : `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[nickname]=${encodeURIComponent(p.nome)}&dropoff[formatted_address]=${addrEnc}`,
+  };
+}
+
+// Aceita @usuario, usuario ou o link do perfil
+function igUser(v){
+  const u=String(v||"").trim().replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i,"").replace(/^@/,"").split(/[/?#]/)[0];
+  return /^[A-Za-z0-9._]{1,30}$/.test(u)?u:"";
+}
+
+function openDetail(p){
+  const sheet=$("detailSheet");
+  const zc=ZONE_COLORS[p.zona]||"#2dd4bf";
+  sheet.style.setProperty("--zc",zc);
+  sheet.replaceChildren();
+
+  sheet.append(el("div",null,"modal-bar"));
+
+  const top=el("div",null,"modal-top");
+  const titleWrap=el("div");
+  const zoneEl=el("div",null,"modal-zone");
+  zoneEl.append(el("i"),document.createTextNode([p.bairro,p.zona].filter(Boolean).join(" · ")||"São Paulo"));
+  const h=el("h2",p.nome,"modal-title");
+  h.id="modalTitle";
+  titleWrap.append(zoneEl,h);
+
+  const btnClose=el("button","✕","modal-close");
+  btnClose.setAttribute("aria-label","Fechar");
+  btnClose.onclick=closeDetail;
+  top.append(titleWrap,btnClose);
+  sheet.append(top);
+
+  // Tags
+  const tags=el("div",null,"tags");
+  [...(p.cats||[]),...(p.estilos||[]),p.time].filter(Boolean).forEach(t=>tags.append(el("span",rotulo(t),"tag")));
+  if(precoLabel(p))tags.append(el("span",precoLabel(p),isGratis(p)?"tag":"tag warn"));
+  if(tags.childNodes.length)sheet.append(tags);
+
+  // Dias e horário geral
+  const secHora=el("div",null,"modal-sec");
+  secHora.append(el("h3","Funcionamento geral"));
+  const dg=el("div",null,"days-grid");
+  DAY_SHORT.forEach((lbl,i)=>{
+    const on=(p.dias||[]).includes(i);
+    dg.append(el("div",lbl,"d-box"+(on?" on":"")+(i===TODAY_IDX?" today":"")));
+  });
+  secHora.append(dg);
+  secHora.append(el("p",p.horarioGeral?"🕒 "+p.horarioGeral:"🕒 Horário geral não informado","card-hours"));
+  sheet.append(secHora);
+
+  // Horários específicos
+  if(p.horariosEsp&&p.horariosEsp.length){
+    const secEsp=el("div",null,"modal-sec");
+    secEsp.append(el("h3","Programação específica"));
+    const sl=el("div",null,"special-list");
+    p.horariosEsp.forEach(item=>{
+      const it=el("div",null,"special-item");
+      const left=el("span");
+      left.append(el("b",rotulo(item.tipo)),document.createTextNode(" · "+formatDays(item.dias)));
+      const right=el("span",item.hora||"");
+      right.style.color="#c9c1cf";
+      it.append(left,right);
+      sl.append(it);
+    });
+    secEsp.append(sl);
+    sheet.append(secEsp);
+  }
+
+  // Observações
+  if(p.obs){
+    const secObs=el("div",null,"modal-sec");
+    secObs.append(el("h3","Observações"),el("p",p.obs,"modal-obs"));
+    sheet.append(secObs);
+  }
+
+  // Endereço e apps de rota/transporte
+  const secEnd=el("div",null,"modal-sec");
+  secEnd.append(el("h3","Como chegar"));
+  secEnd.append(el("p","📍 "+fullAddress(p),"modal-addr"));
+
+  const links=rideLinks(p);
+  const rg=el("div",null,"ride-grid");
+  const mkRide=(label,href,cls)=>{
+    const a=el("a",label,"ride-btn "+cls);
+    a.href=href;a.target="_blank";a.rel="noopener";
+    return a;
+  };
+  const bCopy=el("button","📋 Copiar p/ 99","ride-btn n99");
+  bCopy.onclick=async()=>{
+    try{await navigator.clipboard.writeText(fullAddress(p));bCopy.textContent="✓ Endereço copiado"}
+    catch(e){bCopy.textContent="Segure no endereço p/ copiar"}
+  };
+  rg.append(
+    mkRide("🗺️ Google Maps",links.gmaps,"gmaps"),
+    mkRide("🚙 Waze",links.waze,"waze"),
+    mkRide("⬛ Uber",links.uber,"uber"),
+    bCopy
+  );
+  secEnd.append(rg);
+  sheet.append(secEnd);
+
+  // Instagram
+  const secIg=el("div",null,"modal-sec");
+  secIg.append(el("h3","Instagram"));
+  const ig=el("input");
+  ig.placeholder="@usuario ou link do perfil";
+  ig.setAttribute("aria-label","Instagram");
+  ig.autocapitalize="none";ig.spellcheck=false;
+  ig.value=p.instagram||"";
+  const igLink=el("a",null,"ride-btn");
+  igLink.target="_blank";igLink.rel="noopener";igLink.style.marginTop="6px";
+  const paintIg=()=>{
+    const u=igUser(ig.value);
+    igLink.hidden=!u;
+    if(u){igLink.href="https://www.instagram.com/"+u+"/";igLink.textContent="📷 Abrir @"+u}
+  };
+  ig.oninput=()=>{p.instagram=ig.value.trim();save("places_v3",places);paintIg()};
+  paintIg();
+  secIg.append(ig,igLink);
+  sheet.append(secIg);
+
+  // Avaliação e comentário
+  const secAval=el("div",null,"modal-sec");
+  secAval.append(el("h3","Minha avaliação"));
+  const stars=el("div",null,"stars");
+  const info=el("span");
+  const paint=()=>{
+    stars.querySelectorAll("button").forEach((b,i)=>{
+      const on=i<(p.nota||0);
+      b.classList.toggle("on",on);b.textContent=on?"★":"☆";
+    });
+    info.textContent=p.nota==null?"Sem avaliação":p.nota+" de 5";
+  };
+  for(let n=1;n<=5;n++){
+    const b=el("button","☆","star-btn");
+    b.type="button";b.setAttribute("aria-label",n+" estrelas");
+    // tocar de novo na nota atual zera
+    b.onclick=()=>{p.nota=p.nota===n?0:n;save("places_v3",places);paint();render()};
+    stars.append(b);
+  }
+  stars.append(info);paint();
+  const com=el("textarea");
+  com.placeholder="Seu comentário sobre o lugar...";
+  com.setAttribute("aria-label","Comentário");
+  com.value=p.coment||"";
+  com.oninput=()=>{p.coment=com.value;save("places_v3",places)};
+  secAval.append(stars,com);
+  sheet.append(secAval);
+
+  // Ações
+  const acts=el("div",null,"modal-actions");
+  const bFav=el("button",p.fav?"♥ Salvo":"♡ Salvar");
+  if(p.fav)bFav.classList.add("fav-on");
+  bFav.onclick=()=>{
+    p.fav=!p.fav;save("places_v3",places);render();openDetail(p);
+  };
+  const bEdit=el("button","✎ Editar");
+  bEdit.onclick=()=>{closeDetail();startEdit(p)};
+  const bDel=el("button","🗑 Apagar");
+  bDel.onclick=()=>{if(confirm("Apagar "+p.nome+"?")){places=places.filter(x=>x!==p);save("places_v3",places);closeDetail();render()}};
+  acts.append(bFav,bEdit,bDel);
+  sheet.append(acts);
+
+  $("detailModal").hidden=false;
+  document.body.style.overflow="hidden";
+}
+
+function closeDetail(){
+  $("detailModal").hidden=true;
+  document.body.style.overflow="";
+}
+
+$("detailModal").onclick=e=>{if(e.target===$("detailModal"))closeDetail()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("detailModal").hidden)closeDetail()});
+
+function startEdit(p){
+  editing=p.id;
+  for(const k of ["nome","end","bairro","zona","precoMin","precoMax","time","horarioGeral","obs"])$(k).value=p[k]??"";
+  document.querySelectorAll("#catsCheck input").forEach(cb=>cb.checked=(p.cats||[]).includes(cb.value));
+  document.querySelectorAll("#estilosCheck input").forEach(cb=>cb.checked=(p.estilos||[]).includes(cb.value));
+  document.querySelectorAll("#daysCheck input").forEach(cb=>cb.checked=(p.dias||[]).includes(+cb.value));
+  $("specList").replaceChildren();
+  (p.horariosEsp||[]).forEach(h=>addSpecRow(h));
+  $("ftitle").textContent="Editar lugar";
+  go("add");
+}
+
+function addSpecRow(data={tipo:"Samba",dias:[],hora:""}){
+  const row=el("div",null,"spec-row");
+  const head=el("div",null,"spec-head");
+  const sel=el("select");
+  ALL_TAGS.forEach(t=>{const o=new Option(rotulo(t),t);if(t===data.tipo)o.selected=true;sel.append(o)});
+  const inp=el("input");
+  inp.placeholder="Horário (ex: 18h às 21h)";
+  inp.value=data.hora||"";
+  const del=el("button","✕","spec-del");
+  del.type="button";
+  del.title="Remover";
+  del.onclick=()=>row.remove();
+  head.append(sel,inp,del);
+
+  const dwrap=el("div",null,"spec-days");
+  dwrap.innerHTML=DAYS.map((d,i)=>`<label><input type="checkbox" value="${i}"${(data.dias||[]).includes(i)?" checked":""}>${d}</label>`).join("");
+  row.append(head,dwrap);
+  $("specList").append(row);
+}
+$("btnAddSpec").onclick=()=>addSpecRow();
+
+function formatDays(arr){
+  if(!arr||!arr.length)return"";
+  if(arr.length===7)return"Todos os dias";
+  return arr.map(i=>DAYS[i]).join(", ");
+}
+
+function distKm(a,b){
+  const R=6371,dLat=(b[0]-a[0])*Math.PI/180,dLon=(b[1]-a[1])*Math.PI/180;
+  const x=Math.sin(dLat/2)**2+Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLon/2)**2;
+  return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+}
+
+function buildDayFilters(){
+  const bar=$("daysBar");
+  bar.replaceChildren();
+  const mk=(lbl,sub,val,cls="")=>{
+    const b=el("button",null,"day-btn "+cls);
+    b.innerHTML=lbl+(sub?`<small>${sub}</small>`:"");
+    b.setAttribute("aria-pressed",selDay===val);
+    b.onclick=()=>{selDay=val;buildDayFilters();render()};
+    bar.append(b);
+  };
+  mk("Todos","","all","all-btn");
+  mk("Hoje",DAYS[TODAY_IDX],TODAY_IDX);
+  DAYS.forEach((d,i)=>mk(d,"",i));
+}
+
+function buildZoneFilters(){
+  const bar=$("zonesBar");
+  bar.replaceChildren();
+  const mk=(lbl,val,color)=>{
+    const b=el("button",null,"zone-pill");
+    if(color){const d=el("span",null,"dot");d.style.background=color;b.append(d)}
+    b.append(document.createTextNode(lbl));
+    b.setAttribute("aria-pressed",selZone===val);
+    b.onclick=()=>{selZone=val;buildZoneFilters();render()};
+    bar.append(b);
+  };
+  mk("Todas","",null);
+  ZONES.forEach(z=>mk(z.replace("Zona ",""),z,ZONE_COLORS[z]));
+}
+
+function segundoDomingo(){
+  const d=new Date();d.setDate(d.getDate()+(6-TODAY_IDX));
+  return d.getDate()>=8&&d.getDate()<=14;
+}
+function filtered(){
+  const q=$("q").value.toLowerCase(),c=$("fcat").value,e=$("fest").value;
+  return places.filter(p=>{
+    if(p.id==="s0"&&selDay===6&&!segundoDomingo())return false;
+    if(selDay!=="all"){
+      const openGeneral=(p.dias||[]).includes(selDay);
+      const openSpec=(p.horariosEsp||[]).some(h=>(h.dias||[]).includes(selDay));
+      if(!openGeneral&&!openSpec)return false;
+    }
+    if(selZone&&p.zona!==selZone)return false;
+    if(onlyGratis&&!isGratis(p))return false;
+    if(!matchPreco(p))return false;
+    if(onlyFav&&!p.fav)return false;
+    if(c&&!matchTag(p,c,p.cats||[]))return false;
+    if(e&&!matchTag(p,e,p.estilos||[]))return false;
+    if(q&&!(p.nome+" "+p.end+" "+(p.bairro||"")+" "+(p.obs||"")+" "+(p.cats||[]).join(" ")+" "+(p.estilos||[]).join(" ")+" "+(p.horariosEsp||[]).map(h=>rotulo(h.tipo)).join(" ")).toLowerCase().includes(q))return false;
+    return true;
+  });
+}
+
+function card(p){
+  const a=el("article",null,"place-card");
+  const zc=ZONE_COLORS[p.zona]||"#2dd4bf";
+  a.style.setProperty("--zc",zc);
+  a.onclick=()=>openDetail(p);
+
+  const meta=el("div",null,"card-meta");
+  meta.append(el("span",[p.bairro,p.zona].filter(Boolean).join(" · ")||p.end));
+  if(userPos&&p.pos){
+    meta.append(el("span",distKm(userPos,p.pos).toFixed(1).replace(".",",")+" km","card-dist"));
+  }
+  const title=el("h2",p.nome);
+  if(p.fav){const h=el("span","♥","fav-heart");h.setAttribute("aria-label","Favorito");title.append(h)}
+  a.append(meta,title);
+
+  const dg=el("div",null,"days-grid");
+  DAY_SHORT.forEach((lbl,i)=>{
+    const on=(p.dias||[]).includes(i);
+    dg.append(el("div",lbl,"d-box"+(on?" on":"")+(i===TODAY_IDX?" today":"")));
+  });
+  a.append(dg);
+
+  if(p.horarioGeral){
+    a.append(el("p","🕒 Geral: "+p.horarioGeral,"card-hours"));
+  }
+
+  if(p.horariosEsp&&p.horariosEsp.length){
+    const sl=el("div",null,"special-list");
+    p.horariosEsp.forEach(h=>{
+      const it=el("div",null,"special-item");
+      const left=el("span");
+      left.append(el("b",rotulo(h.tipo)),document.createTextNode(" · "+formatDays(h.dias)));
+      const right=el("span",h.hora||"");
+      right.style.color="#c9c1cf";
+      it.append(left,right);
+      sl.append(it);
+    });
+    a.append(sl);
+  }
+
+  if(p.nota!=null)a.append(el("p","★".repeat(p.nota)+"☆".repeat(5-p.nota),"card-dist"));
+  if(p.obs)a.append(el("p",p.obs,"card-obs"));
+
+  const foot=el("div",null,"card-foot");
+  const tags=el("div",null,"tags");
+  [...(p.cats||[]),...(p.estilos||[]),p.time].filter(Boolean).forEach(t=>tags.append(el("span",rotulo(t),"tag")));
+  if(precoLabel(p))tags.append(el("span",precoLabel(p),isGratis(p)?"tag":"tag warn"));
+
+  foot.append(tags);
+  a.append(foot);
+  return a;
+}
+
+// Mapa vetorial da CARTO com cores próprias
+const CARTO_URL="https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png?key=cb1_5x88_1_ac93105f6f59ed749886f1c8";
+const CARTO_KEY="cb1_5x88_1_ac93105f6f59ed749886f1c8";
+const withKey=u=>u.includes("cartocdn.com")&&!u.includes("key=")?u+(u.includes("?")?"&":"?")+"key="+CARTO_KEY:u;
+
+const src=(id,layer)=>({id,source:"om","source-layer":layer});
+const isLine=["==",["geometry-type"],"LineString"],isArea=["==",["geometry-type"],"Polygon"];
+const kind=(...k)=>["match",["get","kind"],k,true,false];
+const road=(id,k,color,w1,w2,minzoom=0)=>({...src(id,"roads"),type:"line",minzoom,filter:kind(...k),
+  layout:{"line-cap":"round","line-join":"round"},
+  paint:{"line-color":color,"line-width":["interpolate",["exponential",1.5],["zoom"],11,w1,17,w2]}});
+const area=(id,layer,color,filter,minzoom=0)=>({...src(id,layer),type:"fill",minzoom,...(filter?{filter}:{}),paint:{"fill-color":color}});
+const mapLayers=font=>[
+  {id:"bg",type:"background",paint:{"background-color":"#171219"}},
+  area("park","landuse","#131414",kind("park","garden","forest","wood","golf_course","cemetery")),
+  area("water","water","#0f1015",isArea),
+  {...src("river","water"),type:"line",filter:isLine,paint:{"line-color":"#35505f","line-width":["interpolate",["linear"],["zoom"],11,0.8,17,4]}},
+  area("building","buildings","#1f1a23",null,14),
+  road("minor",["minor_road"],"#34344a",0.4,9,12),
+  road("mid",["medium_road"],"#414459",1,14),
+  road("major",["major_road"],"#414459",1.2,15),
+  road("highway",["highway"],"#52566a",2,20),
+  road("rail",["rail"],"#3a3640",0.6,2),
+  {...src("bairros","places"),type:"symbol",filter:kind("neighbourhood","macrohood"),
+    layout:{"text-field":["get","name"],"text-font":font,"text-size":13,"text-transform":"uppercase","text-letter-spacing":0.05},
+    paint:{"text-color":"#8d8790","text-halo-color":"#171219","text-halo-width":1.5}},
+  {...src("ruas","roads"),type:"symbol",minzoom:15,filter:kind("minor_road","medium_road","major_road","highway"),
+    layout:{"text-field":["get","name"],"text-font":font,"text-size":11,"symbol-placement":"line"},
+    paint:{"text-color":"#77727c","text-halo-color":"#171219","text-halo-width":1.5}}
+];
+async function addBaseMap(){
+  try{
+    // usa o endereço dos dados e das fontes do estilo oficial, só trocando as cores
+    const r=await fetch(withKey("https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"));
+    if(!r.ok)throw new Error(r.status);
+    const base=await r.json();
+    const source=Object.values(base.sources).find(x=>x.type==="vector");
+    const font=base.layers.map(l=>l.layout?.["text-font"]).find(Array.isArray)||["Montserrat Regular"];
+    L.maplibreGL({
+      style:{version:8,glyphs:base.glyphs,sources:{om:source},layers:mapLayers(font)},
+      transformRequest:u=>({url:withKey(u)}),
+      attribution:"&copy; OpenStreetMap &copy; CARTO"
+    }).addTo(map);
+  }catch(e){
+    // sem suporte ou sem o estilo: usa o mapa antigo
+    L.tileLayer(CARTO_URL,{maxZoom:19,attribution:"&copy; OpenStreetMap &copy; CARTO"}).addTo(map);
+  }
+}
+
+// Mapa Dark Matter + Overpass API (Metrô, Trem e Ônibus)
+let chain=Promise.resolve();
+function geocode(end){
+  const job=chain.then(async()=>{
+    const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q="+encodeURIComponent(end+", São Paulo"));
+    if(!r.ok)throw new Error(r.status);
+    const j=await r.json();
+    return j[0]?[+j[0].lat,+j[0].lon]:null;
+  });
+  chain=job.catch(()=>{}).then(()=>new Promise(ok=>setTimeout(ok,1100)));
+  return job;
+}
+
+let transitSeq=0,transitTimer,meMarker;
+const scheduleTransit=()=>{clearTimeout(transitTimer);transitTimer=setTimeout(fetchTransit,700)};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let locating=false;
+async function locatePending(){
+  if(locating)return;locating=true;
+  for(const p of places.filter(x=>!x.pos)){
+    try{p.pos=await geocode(p.end+(p.bairro?", "+p.bairro:""));save("places_v3",places);drawPins()}catch(e){break}
+  }
+  locating=false;
+  const n=places.filter(x=>!x.pos).map(x=>x.nome);
+  if(n.length)$("mapmsg").textContent="Sem posição no mapa: "+n.join(", ")+". Confira o endereço.";
+}
+async function fetchTransit(){
+  if(!map||!transitLayer)return;
+  let aberto=false;transitLayer.eachLayer(l=>{if(l.isPopupOpen())aberto=true});
+  if(aberto&&showTransit)return;
+  const seq=++transitSeq;
+  transitLayer.clearLayers();
+  if(!showTransit){$("mapmsg").textContent="";return}
+  const b=map.getBounds();
+  const z=map.getZoom();
+  if(location.protocol!=="http:"&&location.protocol!=="https:"){$("mapmsg").textContent="Transporte não carrega com o arquivo aberto direto do celular. Abra pelo link do site.";return}
+  if(z<13){$("mapmsg").textContent="Aproxime o mapa (zoom) para ver estações e pontos de ônibus.";return}
+  const bbox=`${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()}`;
+  const query=`[out:json][timeout:10];(node["station"="subway"](${bbox});node["railway"="station"](${bbox});${z>=15?`node["highway"="bus_stop"](${bbox});`:""});out body 80;`;
+  try{
+    $("mapmsg").textContent="Carregando estações e pontos...";
+    let j,erro="sem conexão";
+    for(const url of ["https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter"]){
+      try{
+        const r=await fetch(url+"?data="+encodeURIComponent(query),{signal:AbortSignal.timeout(12000)});
+        if(!r.ok){erro="erro "+r.status;continue}
+        j=await r.json();break;
+      }catch(e){}
+    }
+    if(seq!==transitSeq)return;
+    if(!j)throw new Error(erro);
+    if(seq!==transitSeq)return;
+    for(const n of (j.elements||[])){
+      const isSubway=n.tags?.station==="subway";
+      const isTrain=n.tags?.railway==="station"&&!isSubway;
+      const cls=isSubway?"metro":isTrain?"train":"";
+      const label=isSubway?"Metrô":isTrain?"Trem":"Ponto de ônibus";
+      const icon=L.divIcon({className:"",html:`<div class="transit-pin ${cls}"></div>`,iconSize:[12,12],iconAnchor:[6,6]});
+      L.marker([n.lat,n.lon],{icon}).bindPopup(`<b>${esc(n.tags?.name||label)}</b><br><span style="color:#9a91a1">${label}</span>`).addTo(transitLayer);
+    }
+    $("mapmsg").textContent="";
+  }catch(e){if(seq===transitSeq)$("mapmsg").textContent="Não consegui carregar o transporte ("+e.message+"). Mova o mapa para tentar de novo."}
+}
+
+function drawPins(){
+  if(!map)return;
+  pinLayer.clearLayers();
+  for(const p of filtered().filter(x=>x.pos)){
+    const c=ZONE_COLORS[p.zona]||"#2dd4bf";
+    const openToday=(p.dias||[]).includes(TODAY_IDX)&&(p.id!=="s0"||segundoDomingo());
+    const icon=L.divIcon({
+      className:"",
+      html:`<div class="pin-dot${openToday?" pulse":""}" style="--c:${c};background:${c}"></div>`,
+      iconSize:[16,16],iconAnchor:[8,8]
+    });
+    const d=el("div");
+    d.append(el("b",p.nome),el("div",[p.bairro,p.zona].filter(Boolean).join(" · ")),el("div",p.horarioGeral||p.obs||""));
+    const btnDet=el("button","Ver detalhes");
+    btnDet.style.cssText="margin-top:8px;padding:5px 10px;border-radius:8px;font-size:12px;background:#ffd166;color:#141016;border:0;font-weight:700";
+    btnDet.onclick=()=>openDetail(p);
+    d.append(btnDet);
+    L.marker(p.pos,{icon}).bindPopup(d).addTo(pinLayer);
+  }
+}
+
+function openMap(){
+  if(!window.L){$("mapmsg").textContent="O mapa não carregou. Verifique a internet.";return}
+  if(!map){
+    map=L.map("map",{zoomControl:false,maxZoom:19}).setView([-23.56,-46.65],12);
+    L.control.zoom({position:"bottomright"}).addTo(map);
+    addBaseMap();
+    pinLayer=L.layerGroup().addTo(map);
+    transitLayer=L.layerGroup().addTo(map);
+    map.on("moveend",scheduleTransit);
+  }
+  setTimeout(()=>{map.invalidateSize();drawPins();fetchTransit();locatePending()},80);
+}
+
+function render(){
+  let s=filtered();
+  if(nearSort&&userPos){
+    s.sort((a,b)=>(a.pos?distKm(userPos,a.pos):999)-(b.pos?distKm(userPos,b.pos):999));
+  }else{
+    s.sort((a,b)=>(!!b.fav-!!a.fav)||((b.nota||0)-(a.nota||0)));
+  }
+  $("listTitle").textContent=selDay===TODAY_IDX?"Rolês de hoje":selDay!=="all"?"Rolês de "+DAYS[selDay]:"Todos os rolês";
+  $("count").textContent=s.length+(s.length===1?" lugar":" lugares");
+  $("list").replaceChildren(...s.map(card));
+  drawPins();
+}
+
+function go(t){
+  tab=t;
+  for(const i of ["buscar","mapa","add","perfil"])$(i).hidden=i!==t;
+  $("filters").hidden=t==="add"||t==="perfil";
+  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t));
+  if(t==="mapa")openMap();
+  scrollTo(0,0);
+}
+
+const reset=()=>{
+  editing=null;$("form").reset();
+  document.querySelectorAll("#catsCheck input, #estilosCheck input, #daysCheck input").forEach(cb=>cb.checked=false);
+  $("specList").replaceChildren();
+  $("ftitle").textContent="Adicionar lugar";$("msg").textContent="";
+};
+
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{if(b.dataset.t==="add")reset();go(b.dataset.t)});
+$("btnTopAdd").onclick=()=>{reset();go("add")};
+$("cancel").onclick=()=>{reset();go("buscar")};
+
+$("chipGratis").onclick=()=>{onlyGratis=!onlyGratis;$("chipGratis").setAttribute("aria-pressed",onlyGratis);render()};
+$("chipFav").onclick=()=>{onlyFav=!onlyFav;$("chipFav").setAttribute("aria-pressed",onlyFav);render()};
+$("toggleTransit").onclick=()=>{showTransit=!showTransit;$("toggleTransit").setAttribute("aria-pressed",showTransit);fetchTransit()};
+
+function requestLocation(focusMap=false,silent=false){
+  if(!navigator.geolocation){if(!silent)alert("Geolocalização não suportada.");return}
+  navigator.geolocation.getCurrentPosition(pos=>{
+    userPos=[pos.coords.latitude,pos.coords.longitude];
+    render();
+    if(focusMap&&map){
+      if(meMarker)meMarker.remove();
+      meMarker=L.circleMarker(userPos,{radius:7,color:"#fff",weight:2,fillColor:"#38bdf8",fillOpacity:1}).addTo(map).bindPopup("Você está aqui");
+      map.setView(userPos,15);
+    }
+  },()=>{
+    if(silent)return;
+    nearSort=false;$("btnNear").setAttribute("aria-pressed","false");render();
+    alert("Não consegui acessar sua localização.");
+  });
+}
+$("btnNear").onclick=()=>{
+  nearSort=!nearSort;
+  $("btnNear").setAttribute("aria-pressed",nearSort);
+  if(nearSort)requestLocation(false);
+  render();
+};
+$("me").onclick=()=>requestLocation(true);
+// atualiza a posição ao voltar para o app
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)requestLocation(false,true)});
+
+$("form").onsubmit=async ev=>{
+  ev.preventDefault();
+  const id=editing||"u"+Date.now(),old=places.find(p=>p.id===id);
+  const p={...old,id};
+  for(const k of ["nome","end","bairro","zona","time","horarioGeral","obs"])p[k]=$(k).value.trim();
+  for(const k of ["precoMin","precoMax"])p[k]=$(k).value===""?null:+$(k).value;
+  if(p.precoMin!=null&&p.precoMax!=null&&p.precoMin>p.precoMax)[p.precoMin,p.precoMax]=[p.precoMax,p.precoMin];
+  p.cats=[...document.querySelectorAll("#catsCheck input:checked")].map(cb=>cb.value);
+  p.estilos=[...document.querySelectorAll("#estilosCheck input:checked")].map(cb=>cb.value);
+  p.dias=[...document.querySelectorAll("#daysCheck input:checked")].map(cb=>+cb.value);
+  p.horariosEsp=[...document.querySelectorAll("#specList .spec-row")].map(row=>({
+    tipo:row.querySelector("select").value,
+    hora:row.querySelector("input").value.trim(),
+    dias:[...row.querySelectorAll(".spec-days input:checked")].map(cb=>+cb.value)
+  })).filter(h=>h.dias.length||h.hora);
+
+  if(!old||old.end!==p.end)p.pos=null;
+  places=old?places.map(x=>x.id===id?p:x):[...places,p];
+  save("places_v3",places);
+  reset();render();go("mapa");
+  if(!p.pos)await locatePending();
+  if(p.pos&&map)map.setView(p.pos,16);
+};
+
+for(const i of ["q","fcat","fest","fmin","fmax"])$(i).oninput=render;
+$("apelido").value=load("nome","");$("meutime").value=load("time","");
+$("apelido").oninput=()=>save("nome",$("apelido").value);
+$("meutime").oninput=()=>save("time",$("meutime").value);
+$("exp").onclick=()=>{const a=el("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(places)],{type:"application/json"}));a.download="role-sp-backup.json";a.click()};
+$("imp").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(!Array.isArray(j))throw 0;places=j.map(normalize);save("places_v3",places);render();alert("Backup restaurado.")}catch(x){alert("Arquivo inválido.")}};
+
+buildDayFilters();
+buildZoneFilters();
+render();
+go("buscar");
+requestLocation(false,true);
+</script>
+</body>
+</html>
